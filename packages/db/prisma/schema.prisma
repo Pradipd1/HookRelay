@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String
+  role          Role     @default(USER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  refreshTokens RefreshToken[]
+  endpoints     Endpoint[]
+  events        Event[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model Endpoint {
+  id                 String   @id @default(cuid())
+  userId             String
+  name               String
+  slug               String   @unique
+  destinationUrl     String
+  secretEncrypted    String
+  verifySignature    Boolean  @default(false)
+  paused             Boolean  @default(false)
+  rateLimit          Int      @default(100)
+  rateLimitWindowMs  Int      @default(60000)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events Event[]
+
+  @@index([userId])
+  @@index([slug])
+  @@map("endpoints")
+}
+
+model Event {
+  id              String       @id @default(cuid())
+  endpointId      String
+  headers         Json
+  body            String       @db.Text
+  idempotencyKey  String?      @unique
+  status          EventStatus  @default(PENDING)
+  attemptCount    Int          @default(0)
+  nextRetryAt     DateTime?
+  receivedAt      DateTime     @default(now())
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  endpoint Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  attempts Attempt[]
+
+  @@index([endpointId])
+  @@index([status])
+  @@index([receivedAt])
+  @@index([idempotencyKey])
+  @@map("events")
+}
+
+model Attempt {
+  id             String        @id @default(cuid())
+  eventId        String
+  number         Int
+  status         AttemptStatus
+  statusCode     Int?
+  responseSnippet String?      @db.Text
+  error          String?       @db.Text
+  durationMs     Int
+  createdAt      DateTime      @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, number])
+  @@index([eventId])
+  @@index([createdAt])
+  @@map("attempts")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EventStatus {
+  PENDING
+  DELIVERED
+  RETRYING
+  DEAD
+}
+
+enum AttemptStatus {
+  SUCCESS
+  FAILED
+  TIMEOUT
+}

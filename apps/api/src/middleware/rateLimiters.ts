@@ -1,0 +1,33 @@
+import rateLimit from 'express-rate-limit';
+import { ApiError } from './errorHandler';
+
+export const loginRateLimiter = rateLimit({
+  windowMs: parseInt(process.env.LOGIN_RATE_LIMIT_WINDOW_MS || '900000', 10),
+  max: parseInt(process.env.LOGIN_RATE_LIMIT_MAX || '5', 10),
+  message: { code: 'RATE_LIMITED', message: 'Too many login attempts, please try again later' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip || 'unknown',
+  handler: (req, res, next) => {
+    next(ApiError.tooManyRequests('Too many login attempts, please try again later'));
+  },
+});
+
+export const apiRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 100,
+  message: { code: 'RATE_LIMITED', message: 'Too many requests' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+export function createEndpointRateLimiter(max: number, windowMs: number) {
+  return rateLimit({
+    windowMs,
+    max,
+    message: { code: 'RATE_LIMITED', message: 'Rate limit exceeded for this endpoint' },
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => req.ip || 'unknown',
+  });
+}
