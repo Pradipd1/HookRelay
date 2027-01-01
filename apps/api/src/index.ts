@@ -102,6 +102,9 @@ async function start() {
   }
 }
 
-start();
+// Only start the server if not in test mode
+if (process.env.NODE_ENV !== 'test') {
+  start();
+}
 
-export { app, httpServer, io };
+export { app, httpServer, io, start };

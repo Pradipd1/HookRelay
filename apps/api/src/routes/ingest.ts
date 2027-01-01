@@ -38,7 +38,7 @@ router.post(
         return res.status(403).json({ code: 'ENDPOINT_PAUSED', message: 'Endpoint is paused' });
       }
 
-      const rateLimiter = createEndpointRateLimiter(endpoint.rateLimit, endpoint.rateLimitWindowMs);
+      const rateLimiter = createEndpointRateLimiter(endpoint.id, endpoint.rateLimit, endpoint.rateLimitWindowMs);
       await new Promise<void>((resolve, reject) => {
         rateLimiter(req, res, (err) => err ? reject(err) : resolve());
       });
@@ -62,12 +62,16 @@ router.post(
           .update(`${timestamp}.${rawBody}`)
           .digest('hex');
 
-        if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
+        const signatureBuffer = Buffer.from(signature);
+        const expectedBuffer = Buffer.from(expectedSignature);
+        if (signatureBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(signatureBuffer, expectedBuffer)) {
           return res.status(401).json({ code: 'INVALID_SIGNATURE', message: 'Invalid signature' });
         }
 
         const timestampMs = parseInt(timestamp, 10);
-        if (isNaN(timestampMs) || Math.abs(Date.now() - timestampMs) > 5 * 60 * 1000) {
+        // Handle both seconds (10 digits) and milliseconds (13 digits) timestamps
+        const timestampInMs = timestampMs < 1e12 ? timestampMs * 1000 : timestampMs;
+        if (isNaN(timestampMs) || Math.abs(Date.now() - timestampInMs) > 5 * 60 * 1000) {
           return res.status(400).json({ code: 'INVALID_TIMESTAMP', message: 'Timestamp too old or invalid' });
         }
       }

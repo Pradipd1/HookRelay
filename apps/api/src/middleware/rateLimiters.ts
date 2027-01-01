@@ -21,8 +21,17 @@ export const apiRateLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-export function createEndpointRateLimiter(max: number, windowMs: number) {
-  return rateLimit({
+// Cache rate limiters per endpoint to avoid creating new instances per request
+const endpointRateLimiterCache = new Map<string, ReturnType<typeof rateLimit>>();
+
+export function createEndpointRateLimiter(endpointId: string, max: number, windowMs: number) {
+  const cacheKey = `${endpointId}:${max}:${windowMs}`;
+
+  if (endpointRateLimiterCache.has(cacheKey)) {
+    return endpointRateLimiterCache.get(cacheKey)!;
+  }
+
+  const limiter = rateLimit({
     windowMs,
     max,
     message: { code: 'RATE_LIMITED', message: 'Rate limit exceeded for this endpoint' },
@@ -30,4 +39,7 @@ export function createEndpointRateLimiter(max: number, windowMs: number) {
     legacyHeaders: false,
     keyGenerator: (req) => req.ip || 'unknown',
   });
+
+  endpointRateLimiterCache.set(cacheKey, limiter);
+  return limiter;
 }
