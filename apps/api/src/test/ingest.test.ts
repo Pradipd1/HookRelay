@@ -45,7 +45,7 @@ describe('Ingest API', () => {
         .expect(202);
 
       expect(res.body.id).toBeDefined();
-      expect(res.body.status).toBe('PENDING');
+      expect(res.body.status).toBe('pending');
     });
 
     it('should return 404 for non-existent slug', async () => {
