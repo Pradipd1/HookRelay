@@ -1,10 +1,9 @@
 import axios, { AxiosError } from 'axios';
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
+import { Queue } from 'bullmq';
 import { prisma } from '@hookrelay/db';
 import { decrypt } from '@hookrelay/db';
-import { enqueueDeliveryWithDelay } from '../../api/src/services/delivery';
-import { io } from '../../api/src/index';
 
 const RETRY_DELAYS = [10_000, 60_000, 300_000, 1_800_000, 7_200_000];
 const MAX_ATTEMPTS = 6;
@@ -67,6 +66,22 @@ function generateSignature(secret: string, payload: string, eventId: string): st
   return crypto.createHmac('sha256', secret).update(signedPayload).digest('hex');
 }
 
+let deliveryQueue: Queue | null = null;
+
+export function setDeliveryQueue(queue: Queue): void {
+  deliveryQueue = queue;
+}
+
+async function enqueueDeliveryWithDelay(eventId: string, delayMs: number): Promise<void> {
+  if (!deliveryQueue) {
+    throw new Error('Delivery queue not initialized');
+  }
+  await deliveryQueue.add('deliver', { eventId }, {
+    jobId: `deliver-${eventId}-${uuidv4()}`,
+    delay: delayMs,
+  });
+}
+
 export async function processDelivery(eventId: string, replay = false): Promise<void> {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
@@ -121,7 +136,7 @@ export async function processDelivery(eventId: string, replay = false): Promise<
       headers['X-HookRelay-Signature'] = generateSignature(secret, event.body, event.id);
     }
 
-    for (const [key, value] of Object.entries(event.headers)) {
+    for (const [key, value] of Object.entries(event.headers as Record<string, string>)) {
       if (key.toLowerCase().startsWith('x-hookrelay-')) continue;
       headers[key] = value;
     }
@@ -144,13 +159,6 @@ export async function processDelivery(eventId: string, replay = false): Promise<
     if (statusCode >= 200 && statusCode < 300) {
       attemptStatus = 'SUCCESS';
       await markDelivered(event, attemptNumber, statusCode, responseSnippet, Date.now() - startTime);
-
-      io.to(`user:${event.endpoint.userId}`).emit('event:updated', {
-        id: event.id,
-        status: 'DELIVERED',
-        attemptCount: attemptNumber,
-      });
-
       return;
     } else {
       error = `HTTP ${statusCode}`;
@@ -221,22 +229,6 @@ export async function processDelivery(eventId: string, replay = false): Promise<
   });
 
   await enqueueDeliveryWithDelay(event.id, delay);
-
-  io.to(`user:${event.endpoint.userId}`).emit('event:updated', {
-    id: event.id,
-    status: 'RETRYING',
-    attemptCount: attemptNumber,
-    nextRetryAt: new Date(Date.now() + delay),
-  });
-
-  io.to(`user:${event.endpoint.userId}`).emit('attempt:created', {
-    eventId: event.id,
-    number: attemptNumber,
-    status: attemptStatus,
-    statusCode,
-    error,
-    durationMs,
-  });
 }
 
 async function markDelivered(
@@ -273,10 +265,5 @@ async function markDead(event: any): Promise<void> {
   await prisma.event.update({
     where: { id: event.id },
     data: { status: 'DEAD', nextRetryAt: null },
-  });
-
-  io.to(`user:${event.endpoint.userId}`).emit('event:updated', {
-    id: event.id,
-    status: 'DEAD',
   });
 }

@@ -37,7 +37,7 @@ export async function createEndpoint(
     },
   });
 
-  const { secretEncrypted: _, ...publicEndpoint } = endpoint;
+  const { secretEncrypted: _secretEncrypted, ...publicEndpoint } = endpoint;
   return { endpoint: publicEndpoint, secret };
 }
 
@@ -48,7 +48,7 @@ export async function findEndpointById(id: string, userId: string): Promise<Endp
 
   if (!endpoint) return null;
 
-  const { secretEncrypted: _, ...publicEndpoint } = endpoint;
+  const { secretEncrypted: _secretEncrypted, ...publicEndpoint } = endpoint;
   return publicEndpoint;
 }
 
@@ -64,7 +64,10 @@ export async function listEndpoints(userId: string): Promise<EndpointPublic[]> {
     orderBy: { createdAt: 'desc' },
   });
 
-  return endpoints.map(({ secretEncrypted: _, ...rest }) => rest);
+  return endpoints.map((e: Endpoint) => {
+    const { secretEncrypted: _secretEncrypted, ...rest } = e;
+    return rest;
+  });
 }
 
 export async function updateEndpoint(
@@ -83,7 +86,7 @@ export async function updateEndpoint(
     data: input,
   });
 
-  const { secretEncrypted: _, ...publicEndpoint } = updated;
+  const { secretEncrypted: _secretEncrypted, ...publicEndpoint } = updated;
   return publicEndpoint;
 }
 

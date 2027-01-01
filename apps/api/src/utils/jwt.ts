@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions, JwtPayload } from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import type { TokenPayload, AccessTokenPayload, RefreshTokenPayload } from '@hookrelay/shared';
 
@@ -11,11 +11,15 @@ if (!ACCESS_SECRET || !REFRESH_SECRET) {
   throw new Error('JWT secrets must be set');
 }
 
+const baseOptions: SignOptions = {
+  algorithm: 'HS256',
+};
+
 export function generateAccessToken(payload: Omit<AccessTokenPayload, 'type' | 'jti'>): string {
   return jwt.sign(
     { ...payload, type: 'access', jti: uuidv4() },
     ACCESS_SECRET,
-    { expiresIn: ACCESS_EXPIRY }
+    { ...baseOptions, expiresIn: ACCESS_EXPIRY } as SignOptions
   );
 }
 
@@ -23,7 +27,7 @@ export function generateRefreshToken(payload: Omit<RefreshTokenPayload, 'type' |
   return jwt.sign(
     { ...payload, type: 'refresh', jti: uuidv4() },
     REFRESH_SECRET,
-    { expiresIn: REFRESH_EXPIRY }
+    { ...baseOptions, expiresIn: REFRESH_EXPIRY } as SignOptions
   );
 }
 
@@ -53,6 +57,18 @@ export function decodeToken(token: string): TokenPayload | null {
 
 export function getTokenExpiry(token: string): Date | null {
   const decoded = decodeToken(token);
-  if (!decoded || !decoded.exp) return null;
+  if (!decoded || !('exp' in decoded) || typeof decoded.exp !== 'number') return null;
   return new Date(decoded.exp * 1000);
+}
+
+// Extend JwtPayload to include our custom fields
+declare module 'jsonwebtoken' {
+  interface JwtPayload {
+    type?: 'access' | 'refresh';
+    role?: string;
+    sub?: string;
+    email?: string;
+    jti?: string;
+    exp?: number;
+  }
 }

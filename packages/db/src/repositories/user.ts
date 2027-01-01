@@ -1,7 +1,13 @@
 import { prisma } from '../client';
 import { encrypt, decrypt } from '../encryption';
-import type { User, UserPublic, RegisterInput, LoginInput, RefreshTokenPayload } from '@hookrelay/shared';
+import type { User, UserPublic, RegisterInput, LoginInput, RefreshTokenPayload, UserRole } from '@hookrelay/shared';
 import argon2 from 'argon2';
+
+const toSharedRole = (role: string): UserRole => role.toLowerCase() as UserRole;
+
+function convertUser<T extends { role: string }>(user: T): T {
+  return { ...user, role: toSharedRole(user.role) } as T;
+}
 
 export async function createUser(input: RegisterInput): Promise<UserPublic> {
   const passwordHash = await argon2.hash(input.password, {
@@ -25,17 +31,18 @@ export async function createUser(input: RegisterInput): Promise<UserPublic> {
     },
   });
 
-  return user;
+  return convertUser(user) as unknown as UserPublic;
 }
 
 export async function findUserByEmail(email: string): Promise<User | null> {
-  return prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { email: email.toLowerCase() },
   });
+  return user ? convertUser(user) as unknown as User : null;
 }
 
 export async function findUserById(id: string): Promise<UserPublic | null> {
-  return prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id },
     select: {
       id: true,
@@ -45,6 +52,7 @@ export async function findUserById(id: string): Promise<UserPublic | null> {
       updatedAt: true,
     },
   });
+  return user ? convertUser(user) as unknown as UserPublic : null;
 }
 
 export async function verifyPassword(user: User, password: string): Promise<boolean> {

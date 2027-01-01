@@ -23,7 +23,7 @@ import { wsAuthMiddleware } from './middleware/wsAuth';
 
 import { prisma } from '@hookrelay/db';
 
-const app = express();
+const app: express.Express = express();
 const httpServer = createServer(app);
 
 const io = new SocketIOServer(httpServer, {

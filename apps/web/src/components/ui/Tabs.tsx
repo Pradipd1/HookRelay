@@ -14,9 +14,10 @@ interface TabsProps {
   children: ReactNode;
   defaultValue: string;
   onChange?: (value: string) => void;
+  className?: string;
 }
 
-export function Tabs({ children, defaultValue, onChange }: TabsProps) {
+export function Tabs({ children, defaultValue, onChange, className }: TabsProps) {
   const [activeTab, setActiveTab] = useState(defaultValue);
 
   const handleSetActiveTab = (tab: string) => {
@@ -26,7 +27,7 @@ export function Tabs({ children, defaultValue, onChange }: TabsProps) {
 
   return (
     <TabsContext.Provider value={{ activeTab, setActiveTab: handleSetActiveTab }}>
-      <div>{children}</div>
+      <div className={className}>{children}</div>
     </TabsContext.Provider>
   );
 }

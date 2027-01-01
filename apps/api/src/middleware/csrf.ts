@@ -15,7 +15,7 @@ export function csrfTokenMiddleware(req: Request, res: Response, next: NextFunct
   if (req.path === '/health' || req.path.startsWith('/in/')) {
     return next();
   }
-  csrfProtection(req, res, next);
+  csrfProtection(req as any, res as any, next);
 }
 
 export function csrfMiddleware(req: Request, res: Response, next: NextFunction) {
@@ -25,7 +25,7 @@ export function csrfMiddleware(req: Request, res: Response, next: NextFunction) 
   if (req.path.startsWith('/in/')) {
     return next();
   }
-  csrfProtection(req, res, next);
+  csrfProtection(req as any, res as any, next);
 }
 
 export function getCsrfToken(req: Request): string {

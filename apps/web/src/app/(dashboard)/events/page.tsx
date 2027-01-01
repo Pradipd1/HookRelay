@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { eventsApi } from '@/lib/api';
@@ -35,7 +35,7 @@ interface Endpoint {
   slug: string;
 }
 
-export default function EventsPage() {
+function EventsList() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -247,5 +247,31 @@ export default function EventsPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function EventsPage() {
+  return (
+    <Suspense fallback={
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Events</h1>
+            <p className="text-muted-foreground">Monitor and debug your webhook events</p>
+          </div>
+        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="animate-pulse space-y-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-12 bg-muted rounded" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    }>
+      <EventsList />
+    </Suspense>
   );
 }

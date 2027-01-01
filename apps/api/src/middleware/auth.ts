@@ -1,14 +1,26 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken } from '../utils/jwt';
+import { verifyAccessToken, verifyRefreshToken } from '../utils/jwt';
 import { ApiError } from './errorHandler';
-import { findRefreshToken, revokeRefreshToken } from '@hookrelay/db';
+import { findRefreshToken } from '@hookrelay/db';
 
-export interface AuthenticatedRequest extends Request {
-  user: {
-    id: string;
-    email: string;
-    role: string;
-  };
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: string;
+        email: string;
+        role: string;
+      };
+      refreshToken?: string;
+      refreshTokenPayload?: {
+        sub: string;
+        email: string;
+        role: string;
+        jti: string;
+      };
+      id?: string;
+    }
+  }
 }
 
 export async function authMiddleware(
@@ -90,25 +102,3 @@ export async function refreshTokenMiddleware(
 
   next();
 }
-
-declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: string;
-        email: string;
-        role: string;
-      };
-      refreshToken?: string;
-      refreshTokenPayload?: {
-        sub: string;
-        email: string;
-        role: string;
-        jti: string;
-      };
-      id?: string;
-    }
-  }
-}
-
-import { verifyRefreshToken } from '../utils/jwt';

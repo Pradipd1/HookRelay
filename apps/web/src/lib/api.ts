@@ -1,7 +1,7 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 interface RequestOptions extends RequestInit {
-  params?: Record<string, string>;
+  params?: Record<string, string | number | boolean | undefined>;
 }
 
 async function request<T>(
@@ -13,7 +13,9 @@ async function request<T>(
   const url = new URL(`${API_URL}${endpoint}`);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
-      url.searchParams.append(key, value);
+      if (value !== undefined) {
+        url.searchParams.append(key, String(value));
+      }
     });
   }
 
@@ -42,7 +44,7 @@ async function request<T>(
 }
 
 export const api = {
-  get: <T>(endpoint: string, params?: Record<string, string>) =>
+  get: <T>(endpoint: string, params?: Record<string, string | number | boolean | undefined>) =>
     request<T>(endpoint, { method: 'GET', params }),
 
   post: <T>(endpoint: string, data?: unknown) =>

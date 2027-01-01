@@ -1,10 +1,9 @@
 import 'dotenv/config';
-import { Worker } from 'bullmq';
+import { Worker, Queue } from 'bullmq';
 import IORedis from 'ioredis';
 import { prisma } from '@hookrelay/db';
-import { deliveryQueue } from '../api/src/services/delivery';
-import { processDelivery } from './services/deliveryProcessor';
-import { requeueStuckEvents } from './services/requeueJob';
+import { processDelivery, setDeliveryQueue } from './services/deliveryProcessor';
+import { requeueStuckEvents, setRequeueDeliveryQueue } from './services/requeueJob';
 
 const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 
@@ -15,6 +14,18 @@ const connection = new IORedis(REDIS_URL, {
 
 connection.on('error', (err) => console.error('Worker Redis error:', err));
 connection.on('connect', () => console.log('Worker connected to Redis'));
+
+const deliveryQueue = new Queue('delivery', {
+  connection,
+  defaultJobOptions: {
+    removeOnComplete: 100,
+    removeOnFail: 50,
+    attempts: 1,
+  },
+});
+
+setDeliveryQueue(deliveryQueue);
+setRequeueDeliveryQueue(deliveryQueue);
 
 const deliveryWorker = new Worker('delivery', async (job) => {
   const { eventId, replay } = job.data;

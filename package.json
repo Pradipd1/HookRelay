@@ -11,7 +11,7 @@
     "dev:api": "npm run dev --workspace=apps/api",
     "dev:web": "npm run dev --workspace=apps/web",
     "dev:worker": "npm run dev --workspace=apps/worker",
-    "build": "npm run build --workspaces",
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=packages/db && npm run build --workspace=apps/api && npm run build --workspace=apps/web && npm run build --workspace=apps/worker",
     "test": "npm run test --workspaces",
     "lint": "npm run lint --workspaces",
     "db:generate": "npm run db:generate --workspace=packages/db",

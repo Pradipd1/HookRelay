@@ -1,6 +1,9 @@
 import { prisma } from '../client';
 import type { Attempt, AttemptStatus } from '@hookrelay/shared';
 
+const toSharedAttemptStatus = (status: string): AttemptStatus => status.toLowerCase() as AttemptStatus;
+const toPrismaAttemptStatus = (status: AttemptStatus): 'SUCCESS' | 'FAILED' | 'TIMEOUT' => status.toUpperCase() as 'SUCCESS' | 'FAILED' | 'TIMEOUT';
+
 export async function createAttempt(data: {
   eventId: string;
   number: number;
@@ -10,24 +13,26 @@ export async function createAttempt(data: {
   error: string | null;
   durationMs: number;
 }): Promise<Attempt> {
-  return prisma.attempt.create({
+  const attempt = await prisma.attempt.create({
     data: {
       eventId: data.eventId,
       number: data.number,
-      status: data.status,
+      status: toPrismaAttemptStatus(data.status),
       statusCode: data.statusCode,
       responseSnippet: data.responseSnippet,
       error: data.error,
       durationMs: data.durationMs,
     },
   });
+  return { ...attempt, status: toSharedAttemptStatus(attempt.status) } as Attempt;
 }
 
 export async function findAttemptsByEventId(eventId: string): Promise<Attempt[]> {
-  return prisma.attempt.findMany({
+  const attempts = await prisma.attempt.findMany({
     where: { eventId },
     orderBy: { number: 'asc' },
   });
+  return attempts.map(a => ({ ...a, status: toSharedAttemptStatus(a.status) })) as Attempt[];
 }
 
 export async function getAttemptStats(userId: string, from: Date, to: Date) {
@@ -45,5 +50,5 @@ export async function getAttemptStats(userId: string, from: Date, to: Date) {
     },
   });
 
-  return attempts;
+  return attempts.map(a => ({ ...a, status: toSharedAttemptStatus(a.status) }));
 }

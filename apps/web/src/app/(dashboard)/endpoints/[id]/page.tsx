@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
-import { Dialog, DialogTrigger } from '@/components/ui/Dialog';
+import { Dialog } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Switch } from '@/components/ui/Switch';
 import { Label } from '@/components/ui/Label';
 import { copyToClipboard, formatRelativeTime, cn } from '@/lib/utils';
@@ -170,12 +171,10 @@ export default function EndpointDetailPage() {
             <Edit className="h-4 w-4 mr-2" />
             Edit
           </Button>
-          <DialogTrigger asChild>
-            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
-              Delete
-            </Button>
-          </DialogTrigger>
+          <Button variant="destructive" onClick={() => setDeleting(true)} disabled={deleting}>
+            {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
+            Delete
+          </Button>
         </div>
       </div>
 

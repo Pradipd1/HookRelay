@@ -17,10 +17,12 @@ export async function getDashboardStats(userId: string): Promise<Stats> {
     }),
   ]);
 
+  const attemptsTyped = attempts as { durationMs: number }[];
+
   const successRate = totalEvents > 0 ? (deliveredEvents / totalEvents) * 100 : 0;
-  const durations = attempts.map(a => a.durationMs).sort((a, b) => a - b);
+  const durations = attemptsTyped.map((a) => a.durationMs).sort((a: number, b: number) => a - b);
   const avgLatencyMs = durations.length > 0
-    ? durations.reduce((a, b) => a + b, 0) / durations.length
+    ? durations.reduce((a: number, b: number) => a + b, 0) / durations.length
     : 0;
   const p95LatencyMs = durations.length > 0
     ? durations[Math.floor(durations.length * 0.95)]
@@ -39,7 +41,7 @@ export async function getDashboardStats(userId: string): Promise<Stats> {
 
 function percentile(arr: number[], p: number): number {
   if (arr.length === 0) return 0;
-  const sorted = [...arr].sort((a, b) => a - b);
+  const sorted = [...arr].sort((a: number, b: number) => a - b);
   const index = Math.ceil(p * sorted.length) - 1;
   return sorted[Math.max(0, index)];
 }

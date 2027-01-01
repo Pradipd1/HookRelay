@@ -1,6 +1,7 @@
 'use client';
 
-import { Fragment, ReactNode } from 'react';
+import * as React from 'react';
+import { Fragment, ReactNode, useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +23,11 @@ export function Dialog({ open, onOpenChange, children, title, description }: Dia
   const handleOverlayClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onOpenChange(false);
   };
+
+  useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onOpenChange]);
 
   return (
     <Fragment>
@@ -49,5 +55,58 @@ export function Dialog({ open, onOpenChange, children, title, description }: Dia
         </div>
       </div>
     </Fragment>
+  );
+}
+
+interface DialogTriggerProps {
+  children: ReactNode;
+  dialogRef: React.RefObject<HTMLDivElement>;
+}
+
+export function DialogTrigger({ children, dialogRef }: DialogTriggerProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Fragment>
+      {React.Children.map(children, (child) => {
+        if (React.isValidElement(child)) {
+          return React.cloneElement(child, {
+            onClick: (e: React.MouseEvent) => {
+              setOpen(!open);
+              if (child.props.onClick) child.props.onClick(e);
+            },
+          });
+        }
+        return child;
+      })}
+      <Dialog open={open} onOpenChange={setOpen}>
+        {children}
+      </Dialog>
+    </Fragment>
+  );
+}
+
+// Alternative: Simple DialogTrigger that just toggles open state
+interface SimpleDialogTriggerProps {
+  children: ReactNode;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}
+
+export function SimpleDialogTrigger({ children, onOpenChange, open }: SimpleDialogTriggerProps) {
+  return (
+    <>
+      {React.Children.map(children, (child) => {
+        if (React.isValidElement(child)) {
+          return React.cloneElement(child, {
+            onClick: (e: React.MouseEvent) => {
+              onOpenChange(!open);
+              if (child.props.onClick) child.props.onClick(e);
+            },
+          });
+        }
+        return child;
+      })}
+    </>
   );
 }

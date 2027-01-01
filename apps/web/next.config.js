@@ -2,6 +2,15 @@
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@hookrelay/shared', '@hookrelay/db'],
+  webpack: (config) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      '@': require('path').resolve(__dirname, 'src'),
+      '@hookrelay/shared': require('path').resolve(__dirname, '../../packages/shared/src'),
+      '@hookrelay/db': require('path').resolve(__dirname, '../../packages/db/src'),
+    };
+    return config;
+  },
   async rewrites() {
     return [
       {

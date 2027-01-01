@@ -1,7 +1,6 @@
-import { Router, Response } from 'express';
+import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import { validateBody, validateParams, validateQuery } from '../middleware/validate';
-import { AuthenticatedRequest } from '../middleware/auth';
 import { ApiError } from '../middleware/errorHandler';
 import {
   createEndpoint,
@@ -13,7 +12,7 @@ import {
   rotateEndpointSecret,
 } from '@hookrelay/db';
 
-const router = Router();
+const router: Router = Router();
 
 const createEndpointSchema = z.object({
   name: z.string().min(1).max(100),
@@ -36,7 +35,7 @@ const listQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20),
 });
 
-router.post('/', validateBody(createEndpointSchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.post('/', validateBody(createEndpointSchema), async (req: Request, res: Response, next) => {
   try {
     const { endpoint, secret } = await createEndpoint(req.user!.id, req.body);
     res.status(201).json({ endpoint, secret });
@@ -45,7 +44,7 @@ router.post('/', validateBody(createEndpointSchema), async (req: AuthenticatedRe
   }
 });
 
-router.get('/', validateQuery(listQuerySchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.get('/', validateQuery(listQuerySchema), async (req: Request, res: Response, next) => {
   try {
     const endpoints = await listEndpoints(req.user!.id);
     res.json({ data: endpoints });
@@ -54,7 +53,7 @@ router.get('/', validateQuery(listQuerySchema), async (req: AuthenticatedRequest
   }
 });
 
-router.get('/:id', validateParams(idParamSchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.get('/:id', validateParams(idParamSchema), async (req: Request, res: Response, next) => {
   try {
     const endpoint = await findEndpointById(req.params.id, req.user!.id);
     if (!endpoint) {
@@ -66,7 +65,7 @@ router.get('/:id', validateParams(idParamSchema), async (req: AuthenticatedReque
   }
 });
 
-router.patch('/:id', validateParams(idParamSchema), validateBody(updateEndpointSchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.patch('/:id', validateParams(idParamSchema), validateBody(updateEndpointSchema), async (req: Request, res: Response, next) => {
   try {
     const endpoint = await updateEndpoint(req.params.id, req.user!.id, req.body);
     if (!endpoint) {
@@ -78,7 +77,7 @@ router.patch('/:id', validateParams(idParamSchema), validateBody(updateEndpointS
   }
 });
 
-router.delete('/:id', validateParams(idParamSchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.delete('/:id', validateParams(idParamSchema), async (req: Request, res: Response, next) => {
   try {
     const deleted = await deleteEndpoint(req.params.id, req.user!.id);
     if (!deleted) {
@@ -90,7 +89,7 @@ router.delete('/:id', validateParams(idParamSchema), async (req: AuthenticatedRe
   }
 });
 
-router.get('/:id/secret', validateParams(idParamSchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.get('/:id/secret', validateParams(idParamSchema), async (req: Request, res: Response, next) => {
   try {
     const secret = await getEndpointSecret(req.params.id, req.user!.id);
     if (!secret) {
@@ -102,7 +101,7 @@ router.get('/:id/secret', validateParams(idParamSchema), async (req: Authenticat
   }
 });
 
-router.post('/:id/rotate-secret', validateParams(idParamSchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.post('/:id/rotate-secret', validateParams(idParamSchema), async (req: Request, res: Response, next) => {
   try {
     const secret = await rotateEndpointSecret(req.params.id, req.user!.id);
     if (!secret) {

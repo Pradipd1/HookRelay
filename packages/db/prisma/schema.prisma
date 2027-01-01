@@ -17,7 +17,6 @@ model User {
 
   refreshTokens RefreshToken[]
   endpoints     Endpoint[]
-  events        Event[]
 
   @@map("users")
 }

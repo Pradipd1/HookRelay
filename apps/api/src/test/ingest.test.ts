@@ -174,7 +174,7 @@ describe('Ingest API', () => {
 
       const events = await prisma.event.findMany();
       expect(events).toHaveLength(1);
-      expect(events[0].headers['x-custom-header']).toBe('custom-value');
+      expect((events[0].headers as Record<string, string>)['x-custom-header']).toBe('custom-value');
       expect(events[0].body).toBe('{"foo":"bar"}');
     });
   });

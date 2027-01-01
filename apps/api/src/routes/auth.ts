@@ -1,12 +1,12 @@
-import { Router, Response } from 'express';
+import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import argon2 from 'argon2';
 import { v4 as uuidv4 } from 'uuid';
 
 import { validateBody } from '../middleware/validate';
-import { authMiddleware, refreshTokenMiddleware, AuthenticatedRequest } from '../middleware/auth';
+import { authMiddleware, refreshTokenMiddleware } from '../middleware/auth';
 import { getCsrfToken } from '../middleware/csrf';
-import { generateAccessToken, generateRefreshToken, getTokenExpiry, verifyRefreshToken } from '../utils/jwt';
+import { generateAccessToken, generateRefreshToken, getTokenExpiry } from '../utils/jwt';
 import { ApiError } from '../middleware/errorHandler';
 import {
   createUser,
@@ -18,7 +18,7 @@ import {
   revokeAllUserRefreshTokens,
 } from '@hookrelay/db';
 
-const router = Router();
+const router: Router = Router();
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -30,7 +30,7 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-router.post('/register', validateBody(registerSchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.post('/register', validateBody(registerSchema), async (req: Request, res: Response, next) => {
   try {
     const { email, password } = req.body;
 
@@ -40,9 +40,10 @@ router.post('/register', validateBody(registerSchema), async (req: Authenticated
     }
 
     const user = await createUser({ email, password });
+    const role = user.role as 'user' | 'admin';
 
-    const accessToken = generateAccessToken({ sub: user.id, email: user.email, role: user.role });
-    const refreshToken = generateRefreshToken({ sub: user.id, email: user.email, role: user.role });
+    const accessToken = generateAccessToken({ sub: user.id, email: user.email, role });
+    const refreshToken = generateRefreshToken({ sub: user.id, email: user.email, role });
     const refreshExpiry = getTokenExpiry(refreshToken)!;
 
     await createRefreshToken(user.id, refreshToken, refreshExpiry);
@@ -64,7 +65,7 @@ router.post('/register', validateBody(registerSchema), async (req: Authenticated
   }
 });
 
-router.post('/login', validateBody(loginSchema), async (req: AuthenticatedRequest, res: Response, next) => {
+router.post('/login', validateBody(loginSchema), async (req: Request, res: Response, next) => {
   try {
     const { email, password } = req.body;
 
@@ -78,8 +79,9 @@ router.post('/login', validateBody(loginSchema), async (req: AuthenticatedReques
       return next(ApiError.unauthorized('Invalid credentials'));
     }
 
-    const accessToken = generateAccessToken({ sub: user.id, email: user.email, role: user.role });
-    const refreshToken = generateRefreshToken({ sub: user.id, email: user.email, role: user.role });
+    const role = user.role as 'user' | 'admin';
+    const accessToken = generateAccessToken({ sub: user.id, email: user.email, role });
+    const refreshToken = generateRefreshToken({ sub: user.id, email: user.email, role });
     const refreshExpiry = getTokenExpiry(refreshToken)!;
 
     await createRefreshToken(user.id, refreshToken, refreshExpiry);
@@ -102,14 +104,15 @@ router.post('/login', validateBody(loginSchema), async (req: AuthenticatedReques
   }
 });
 
-router.post('/refresh', refreshTokenMiddleware, async (req: AuthenticatedRequest, res: Response, next) => {
+router.post('/refresh', refreshTokenMiddleware, async (req: Request, res: Response, next) => {
   try {
-    const { refreshToken, refreshTokenPayload, user } = req;
+    const { refreshToken, user } = req;
 
     await revokeRefreshToken(refreshToken!);
 
-    const newAccessToken = generateAccessToken({ sub: user!.id, email: user!.email, role: user!.role });
-    const newRefreshToken = generateRefreshToken({ sub: user!.id, email: user!.email, role: user!.role });
+    const role = user!.role as 'user' | 'admin';
+    const newAccessToken = generateAccessToken({ sub: user!.id, email: user!.email, role });
+    const newRefreshToken = generateRefreshToken({ sub: user!.id, email: user!.email, role });
     const refreshExpiry = getTokenExpiry(newRefreshToken)!;
 
     await createRefreshToken(user!.id, newRefreshToken, refreshExpiry);
@@ -130,7 +133,7 @@ router.post('/refresh', refreshTokenMiddleware, async (req: AuthenticatedRequest
   }
 });
 
-router.post('/logout', refreshTokenMiddleware, async (req: AuthenticatedRequest, res: Response, next) => {
+router.post('/logout', refreshTokenMiddleware, async (req: Request, res: Response, next) => {
   try {
     const { refreshToken, user } = req;
 
@@ -154,7 +157,7 @@ router.post('/logout', refreshTokenMiddleware, async (req: AuthenticatedRequest,
   }
 });
 
-router.get('/me', authMiddleware, async (req: AuthenticatedRequest, res: Response, next) => {
+router.get('/me', authMiddleware, async (req: Request, res: Response, next) => {
   try {
     const user = await findUserByEmail(req.user!.email);
     if (!user) {
@@ -168,7 +171,7 @@ router.get('/me', authMiddleware, async (req: AuthenticatedRequest, res: Respons
   }
 });
 
-router.get('/csrf', (req: AuthenticatedRequest, res: Response) => {
+router.get('/csrf', (req: Request, res: Response) => {
   res.json({ csrfToken: getCsrfToken(req) });
 });
 

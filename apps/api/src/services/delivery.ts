@@ -1,11 +1,15 @@
 import { Queue } from 'bullmq';
 import { v4 as uuidv4 } from 'uuid';
-import { createClient } from 'redis';
+import IORedis from 'ioredis';
 
 const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 
-const redisConnection = createClient({ url: REDIS_URL });
-redisConnection.on('error', (err) => console.error('Redis connection error:', err));
+const redisConnection = new IORedis(REDIS_URL, {
+  maxRetriesPerRequest: null,
+  retryStrategy: (times) => Math.min(times * 50, 2000),
+});
+
+redisConnection.on('error', (err: Error) => console.error('Redis connection error:', err));
 
 const deliveryQueue = new Queue('delivery', {
   connection: redisConnection,

@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import crypto from 'crypto';
 import { validateParams } from '../middleware/validate';
@@ -9,12 +9,11 @@ import {
   findEndpointBySlug,
   createEvent,
   findEventByIdempotencyKey,
-  EventStatus,
 } from '@hookrelay/db';
 import { decrypt } from '@hookrelay/db';
 import { enqueueDelivery } from '../services/delivery';
 
-const router = Router();
+const router: Router = Router();
 
 const slugParamSchema = z.object({
   slug: z.string().min(3).max(64).regex(/^[a-z0-9-]+$/),
@@ -44,7 +43,7 @@ router.post(
         rateLimiter(req, res, (err) => err ? reject(err) : resolve());
       });
 
-      const rawBody = req.rawBody || JSON.stringify(req.body) || '';
+      const rawBody = (req as any).rawBody || JSON.stringify(req.body) || '';
       const headers = req.headers as Record<string, string>;
 
       const idempotencyKey = headers['idempotency-key'] || null;

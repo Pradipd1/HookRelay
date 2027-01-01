@@ -102,7 +102,9 @@ describe('Auth API', () => {
         .post('/api/auth/login')
         .send({ email: testEmail, password: testPassword });
 
-      const cookies = loginRes.headers['set-cookie'];
+      const cookies = Array.isArray(loginRes.headers['set-cookie'])
+        ? loginRes.headers['set-cookie']
+        : [loginRes.headers['set-cookie']].filter(Boolean);
       const refreshCookie = cookies.find((c: string) => c.startsWith('refreshToken='));
 
       const res = await request(app)
@@ -130,7 +132,9 @@ describe('Auth API', () => {
         .post('/api/auth/login')
         .send({ email: testEmail, password: testPassword });
 
-      const cookies = loginRes.headers['set-cookie'];
+      const cookies = Array.isArray(loginRes.headers['set-cookie'])
+        ? loginRes.headers['set-cookie']
+        : [loginRes.headers['set-cookie']].filter(Boolean);
       const refreshCookie = cookies.find((c: string) => c.startsWith('refreshToken='));
 
       const res = await request(app)
@@ -139,7 +143,10 @@ describe('Auth API', () => {
         .expect(200);
 
       expect(res.body.message).toBe('Logged out successfully');
-      const clearCookie = res.headers['set-cookie'].find((c: string) => c.startsWith('refreshToken=;'));
+      const clearCookies = Array.isArray(res.headers['set-cookie'])
+        ? res.headers['set-cookie']
+        : [res.headers['set-cookie']].filter(Boolean);
+      const clearCookie = clearCookies.find((c: string) => c.startsWith('refreshToken=;'));
       expect(clearCookie).toBeDefined();
     });
   });
