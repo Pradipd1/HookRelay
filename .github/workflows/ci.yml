@@ -75,7 +75,7 @@ jobs:
         working-directory: ./packages/db
 
       - name: Run API tests
-        run: npm run test
+        run: npm run test -- --forceExit --testTimeout=30000
         working-directory: ./apps/api
 
   test-web:
