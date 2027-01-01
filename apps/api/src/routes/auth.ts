@@ -19,6 +19,7 @@ import {
 } from '@hookrelay/db';
 
 const router: Router = Router();
+const isDev = process.env.NODE_ENV !== 'production';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -51,7 +52,7 @@ router.post('/register', validateBody(registerSchema), async (req: Request, res:
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: isDev ? 'lax' : 'strict',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -89,7 +90,7 @@ router.post('/login', validateBody(loginSchema), async (req: Request, res: Respo
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: isDev ? 'lax' : 'strict',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -148,7 +149,7 @@ router.post('/logout', refreshTokenMiddleware, async (req: Request, res: Respons
     res.clearCookie('refreshToken', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: isDev ? 'lax' : 'strict',
     });
 
     res.json({ message: 'Logged out successfully' });

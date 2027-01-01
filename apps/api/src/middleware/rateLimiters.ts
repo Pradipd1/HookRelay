@@ -1,9 +1,11 @@
 import rateLimit from 'express-rate-limit';
 import { ApiError } from './errorHandler';
 
+const isDev = process.env.NODE_ENV !== 'production';
+
 export const loginRateLimiter = rateLimit({
   windowMs: parseInt(process.env.LOGIN_RATE_LIMIT_WINDOW_MS || '900000', 10),
-  max: parseInt(process.env.LOGIN_RATE_LIMIT_MAX || '5', 10),
+  max: isDev ? 100 : parseInt(process.env.LOGIN_RATE_LIMIT_MAX || '5', 10),
   message: { code: 'RATE_LIMITED', message: 'Too many login attempts, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
