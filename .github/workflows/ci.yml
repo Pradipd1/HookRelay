@@ -12,7 +12,7 @@ env:
   REDIS_URL: redis://localhost:6379
   JWT_ACCESS_SECRET: test-access-secret-key-for-testing-only-32chars
   JWT_REFRESH_SECRET: test-refresh-secret-key-for-testing-only-32chars
-  ENCRYPTION_KEY: test-encryption-key-that-is-at-least-32-characters-long
+  ENCRYPTION_KEY: test-encryption-key-32-characters!!
   CORS_ORIGIN: http://localhost:3000
   NODE_ENV: test
 
@@ -46,10 +46,22 @@ jobs:
           POSTGRES_USER: hookrelay
           POSTGRES_PASSWORD: hookrelay
           POSTGRES_DB: hookrelay
-        ports: ["5432:5432"]
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
       redis:
         image: redis:7-alpine
-        ports: ["6379:6379"]
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -70,12 +82,12 @@ jobs:
         run: npm run db:generate
         working-directory: ./packages/db
 
-      - name: Run migrations
-        run: npm run db:migrate:prod
+      - name: Push database schema
+        run: npx prisma db push --skip-generate
         working-directory: ./packages/db
 
       - name: Run API tests
-        run: npm run test -- --forceExit --testTimeout=30000
+        run: npm run test
         working-directory: ./apps/api
 
   test-web:
