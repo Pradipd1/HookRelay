@@ -71,7 +71,7 @@ jobs:
         working-directory: ./packages/db
 
       - name: Run migrations
-        run: npm run db:migrate
+        run: npm run db:migrate:prod
         working-directory: ./packages/db
 
       - name: Run API tests
