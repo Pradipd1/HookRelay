@@ -32,7 +32,7 @@ export async function findAttemptsByEventId(eventId: string): Promise<Attempt[]>
     where: { eventId },
     orderBy: { number: 'asc' },
   });
-  return attempts.map(a => ({ ...a, status: toSharedAttemptStatus(a.status) })) as Attempt[];
+  return attempts.map((a: { status: string }) => ({ ...a, status: toSharedAttemptStatus(a.status) })) as Attempt[];
 }
 
 export async function getAttemptStats(userId: string, from: Date, to: Date) {
@@ -50,5 +50,5 @@ export async function getAttemptStats(userId: string, from: Date, to: Date) {
     },
   });
 
-  return attempts.map(a => ({ ...a, status: toSharedAttemptStatus(a.status) }));
+  return attempts.map((a: { status: string; durationMs: number; createdAt: Date }) => ({ ...a, status: toSharedAttemptStatus(a.status) }));
 }
