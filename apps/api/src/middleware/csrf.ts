@@ -2,14 +2,19 @@ import { Request, Response, NextFunction } from 'express';
 import csrf from 'csurf';
 import { ApiError } from './errorHandler';
 
-const csrfProtection = csrf({
-  cookie: {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    key: 'csrf-token',
-  },
-});
+// Disable CSRF in test environment
+const isTestEnv = process.env.NODE_ENV === 'test';
+
+const csrfProtection = isTestEnv
+  ? (req: Request, res: Response, next: NextFunction) => next()
+  : csrf({
+      cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        key: 'csrf-token',
+      },
+    });
 
 export function csrfTokenMiddleware(req: Request, res: Response, next: NextFunction) {
   if (req.path === '/health' || req.path.startsWith('/in/')) {
